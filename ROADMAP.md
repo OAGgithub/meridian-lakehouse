@@ -15,7 +15,7 @@ Catalog `meridian`, schemas `bronze`/`silver`/`gold`/`ops`, volume
 
 ---
 
-## 2. Synthetic data generator — **next**
+## 2. Synthetic data generator — **done**
 
 A CLI that writes realistic dirty core-banking CSVs to `data/`.
 
@@ -34,7 +34,7 @@ Databricks this session.
 
 ---
 
-## 3. Bronze ingestion
+## 3. Bronze ingestion — **next**
 
 `conf/sources.yml` + `ingest/base.py` (`discover()` → `fetch()` →
 `land()`) + the core banking subclass. Upload to the volume, land into

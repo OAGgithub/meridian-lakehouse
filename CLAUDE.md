@@ -23,8 +23,9 @@ orchestration. Python managed with uv. No dbt yet — see DECISIONS.md.
 - Catalog `meridian`, schemas `bronze` `silver` `gold` `ops`
 - Volume `meridian.bronze.landing` → `/Volumes/meridian/bronze/landing/`
 - Tables `ops.load_run`, `ops.dq_result`, with smoke-test rows
+- Synthetic core banking generator (`src/meridian_lakehouse/generate*.py`)
 
-Nothing else. No extractors, no bronze tables, no pipelines yet.
+No extractors, no bronze tables, no pipelines yet.
 The Status table in README.md is the current truth — read that, not the
 repo, when you need to know what is built.
 

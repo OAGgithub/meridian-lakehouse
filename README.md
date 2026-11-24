@@ -36,7 +36,7 @@ Working agreements for AI-assisted development: [CLAUDE.md](CLAUDE.md).
 | Catalog `meridian`, schemas `bronze`/`silver`/`gold`/`ops` | done |
 | Volume `meridian.bronze.landing` | done |
 | `ops.load_run`, `ops.dq_result` | done |
-| Synthetic source data generator | in progress |
+| Synthetic source data generator | done |
 | Bronze ingestion | not started |
 | Silver models | not started |
 | Gold marts | not started |
@@ -48,5 +48,9 @@ uv sync
 uv run pytest
 uv run python -m meridian_lakehouse.generate --seed 42 --days 90
 ```
+
+The generator writes one deliberately dirty CSV per day to `data/` (gitignored).
+The same `--seed` always produces identical files; `--start` (default 2026-01-01)
+and `--out` are optional.
 
 Secrets live in `.env` (never committed). See `.env.example` for the keys.
