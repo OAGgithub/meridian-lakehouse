@@ -25,7 +25,8 @@ orchestration. Python managed with uv. No dbt yet — see DECISIONS.md.
 - Tables `ops.load_run`, `ops.dq_result`, with smoke-test rows
 - Synthetic core banking generator (`src/meridian_lakehouse/generate*.py`)
 
-No extractors, no bronze tables, no pipelines yet.
+Bronze ingestion for core banking exists (`ingest/`, `bronze.core_banking_transactions`).
+No silver, gold or pipelines yet.
 The Status table in README.md is the current truth — read that, not the
 repo, when you need to know what is built.
 
@@ -52,9 +53,11 @@ Adding a fourth source must not require editing existing code.
 - `conf/sources.yml` declares every source: name, type, schedule,
   landing path, bronze table
 - `ingest/base.py` defines the contract: `discover()` → `fetch()` → `land()`
-- A new source = one YAML entry + one subclass
+- A new source = one YAML entry + one subclass, plus the bronze DDL file
+  that entry points at (`ddl:`, DECISIONS.md #13)
 
-If a change would require editing more than those two things, the
+If a change would require editing more than those, or touching any
+existing file other than `sources.yml`, the
 abstraction is wrong. Say so instead of working around it.
 
 ## Conventions

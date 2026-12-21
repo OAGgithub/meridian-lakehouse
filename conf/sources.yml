@@ -1,0 +1,26 @@
+# Every source the platform ingests. Adding a source = one entry here + one
+# BaseSource subclass. If it needs more than that, the abstraction is wrong.
+#
+#   name          stable id; becomes ops.load_run.source_name
+#   type          file | jdbc | api; becomes ops.load_run.source_type
+#   schedule      Quartz cron (the dialect Databricks Jobs uses), UTC. Unused until session 6.
+#   landing_path  where fetch() puts raw bytes; a Unity Catalog volume path
+#   bronze_table  three-level name land() writes to
+#   extractor     "module:Class" of the BaseSource subclass, imported by name
+#   ddl           optional; CREATE ... IF NOT EXISTS for bronze_table, path relative to
+#                 this file, one statement. Run before every load (DECISIONS.md #13).
+#   options       anything source-specific; passed to the subclass untouched
+
+sources:
+  - name: core_banking
+    type: file
+    schedule: "0 0 6 * * ?"
+    landing_path: /Volumes/meridian/bronze/landing/core_banking/
+    bronze_table: meridian.bronze.core_banking_transactions
+    extractor: meridian_lakehouse.ingest.core_banking:CoreBankingSource
+    ddl: ../sql/bronze/core_banking_transactions.sql
+    options:
+      # Where the "bank" drops its daily export (we upload here by hand; DECISIONS.md #9).
+      # fetch() copies each file unchanged into landing_path/<load_date>/.
+      inbox_path: /Volumes/meridian/bronze/landing/core_banking/inbox/
+      file_glob: core_banking_transactions_*.csv

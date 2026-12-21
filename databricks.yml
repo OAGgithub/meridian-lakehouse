@@ -1,0 +1,53 @@
+# Databricks Asset Bundle: builds the wheel, syncs the repo, defines the jobs.
+# See DECISIONS.md #12. Workspace host and auth come from the Databricks CLI profile,
+# never from this file.
+#
+#   databricks bundle validate     # check this file against the workspace
+#   databricks bundle deploy       # build wheel, upload, create/update the job
+#   databricks bundle run ingest_bronze
+
+bundle:
+  name: meridian_lakehouse
+
+artifacts:
+  default:
+    type: whl
+    build: uv build --wheel
+    path: .
+
+resources:
+  jobs:
+    ingest_bronze:
+      name: meridian-ingest-bronze
+      # One run at a time. The already-landed check and the append are two steps, so two
+      # overlapping runs could both pass the check and land the same file twice.
+      # DECISIONS.md #10.
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: ingest
+          environment_key: default
+          python_wheel_task:
+            package_name: meridian_lakehouse
+            entry_point: meridian-ingest
+            # No --source: every source in sources.yml runs, so a new source needs no
+            # edit here. conf/ is synced to the workspace with the rest of the repo.
+            parameters:
+              - --config
+              - ${workspace.file_path}/conf/sources.yml
+              - --triggered-by
+              - job
+      environments:
+        - environment_key: default
+          spec:
+            # Must provide Python >= 3.12 (pyproject requires-python). Version "2" is 3.11 and
+            # fails wheel install with ERROR_UNSUPPORTED_PYTHON_VERSION.
+            environment_version: "3"
+            dependencies:
+              - ./dist/*.whl
+
+targets:
+  dev:
+    # development mode prefixes resource names with the deploying user and pauses any
+    # schedules, so a dev deploy can never start running nightly by accident.
+    mode: development
+    default: true

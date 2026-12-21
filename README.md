@@ -37,7 +37,7 @@ Working agreements for AI-assisted development: [CLAUDE.md](CLAUDE.md).
 | Volume `meridian.bronze.landing` | done |
 | `ops.load_run`, `ops.dq_result` | done |
 | Synthetic source data generator | done |
-| Bronze ingestion | not started |
+| Bronze ingestion: core banking → `bronze.core_banking_transactions` | done |
 | Silver models | not started |
 | Gold marts | not started |
 
@@ -52,5 +52,31 @@ uv run python -m meridian_lakehouse.generate --seed 42 --days 90
 The generator writes one deliberately dirty CSV per day to `data/` (gitignored).
 The same `--seed` always produces identical files; `--start` (default 2026-01-01)
 and `--out` are optional.
+
+### Ingesting to bronze (on Databricks)
+
+Ingestion runs on Databricks serverless, not locally (DECISIONS.md #9). It needs the
+[Databricks CLI](https://docs.databricks.com/dev-tools/cli/) logged in to your workspace:
+
+```bash
+databricks auth login --host https://<your-workspace>.cloud.databricks.com
+databricks bundle deploy                 # build the wheel, create the dev job
+databricks fs cp data/core_banking_transactions_2026-01-01.csv \
+  dbfs:/Volumes/meridian/bronze/landing/core_banking/inbox/
+databricks bundle run ingest_bronze      # every source in conf/sources.yml
+```
+
+Each file gets one row in `meridian.ops.load_run`, and its checks go to
+`meridian.ops.dq_result`. Running the job again on the same files adds no bronze rows:
+each re-run is logged as a `succeeded` run with 0 rows read (DECISIONS.md #10).
+
+To check that bronze and `ops` agree after any number of runs (read-only; the warehouse id
+is shown by `databricks warehouses list`):
+
+```bash
+DATABRICKS_WAREHOUSE_ID=<id> uv run pytest tests/integration -v
+```
+
+Plain `uv run pytest` skips these.
 
 Secrets live in `.env` (never committed). See `.env.example` for the keys.

@@ -18,7 +18,9 @@ CREATE TABLE IF NOT EXISTS meridian.bronze.core_banking_transactions (
   `timestamp`       STRING COMMENT 'STRING on purpose — parsed in silver.',
   _run_id           STRING    COMMENT 'FK to meridian.ops.load_run.',
   _source_file      STRING    COMMENT 'Volume path this row came from.',
-  _ingested_at      TIMESTAMP COMMENT 'UTC landing time.'
+  _source_file_hash STRING    COMMENT 'sha256 of the file. Idempotency key. File sources only.',
+  _ingested_at      TIMESTAMP COMMENT 'UTC landing time.',
+  _corrupt_record   STRING    COMMENT 'Raw line if malformed, else NULL. File sources only.'
 )
 COMMENT 'Raw core banking export. Append only, never modified.';
 ```

@@ -34,7 +34,7 @@ Databricks this session.
 
 ---
 
-## 3. Bronze ingestion — **next**
+## 3. Bronze ingestion — **done**
 
 `conf/sources.yml` + `ingest/base.py` (`discover()` → `fetch()` →
 `land()`) + the core banking subclass. Upload to the volume, land into
@@ -48,7 +48,7 @@ in `ops.load_run`.
 
 ---
 
-## 4. Silver
+## 4. Silver — **next**
 
 Type, deduplicate, conform. Casts that fail become `dq_result` rows, not
 exceptions. `severity='error'` leaves silver untouched.

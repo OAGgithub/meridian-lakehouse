@@ -9,7 +9,10 @@ description: Rules for what belongs in the bronze, silver, and gold layers of th
 
 - **Every column STRING.** No exceptions, no "but this one is obviously
   an int". Typing is silver's job.
-- Plus load metadata: `_run_id`, `_source_file`, `_ingested_at`.
+- Plus load metadata: `_run_id`, `_source_file`, `_ingested_at`, and for file
+  sources `_source_file_hash` (sha256, the idempotency key, see DECISIONS.md #10)
+  and `_corrupt_record` (raw line if the reader flagged it malformed, else
+  NULL). Bronze keeps malformed rows; silver rejects them. See DECISIONS.md #11.
 - **Append only. Never modified.** A bad transform is fixed by re-running
   the transform, not by editing bronze.
 - Schema drift must not break a load. A source that gains, loses, or
@@ -22,6 +25,9 @@ about to cast something in bronze, stop.
 ## silver — typed, deduplicated, conformed
 
 - One model per source. No cross-source joins here.
+- Read only bronze rows whose `_run_id` finished `succeeded` or `partial` in
+  `ops.load_run`. A failed run's rows stay in append-only bronze and must
+  never reach silver. See DECISIONS.md #10.
 - Cast explicitly; a failed cast is a `dq_result` row, not an exception.
 - Deduplicate on the natural key, keeping the latest by source timestamp.
 - Conform keys across sources to the same format and type.
