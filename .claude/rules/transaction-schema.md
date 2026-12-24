@@ -19,7 +19,7 @@ Every transaction record carries all of these, at every layer:
 | `counterparty_name` | sanctions/OFAC name screening |
 | `amount` | structuring detection (clusters just under reporting limits) |
 | `currency` | cross-border risk |
-| `timestamp` | tz-aware UTC; velocity rules need ordering |
+| `timestamp` | tz-aware UTC; velocity rules need ordering. Named `txn_ts` from silver up (DECISIONS.md #16) |
 | `channel` | wire / ach / card / atm / branch — risk differs per channel |
 | `direction` | debit / credit — pass-through is in-then-out |
 | `merchant_category` | MCC-style risk scoring |

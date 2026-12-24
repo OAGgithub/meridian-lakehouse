@@ -48,7 +48,7 @@ in `ops.load_run`.
 
 ---
 
-## 4. Silver — **next**
+## 4. Silver — **done**
 
 Type, deduplicate, conform. Casts that fail become `dq_result` rows, not
 exceptions. `severity='error'` leaves silver untouched.
@@ -58,7 +58,7 @@ exceptions. `severity='error'` leaves silver untouched.
 
 ---
 
-## 5. Second source — account master
+## 5. Second source — account master — **next**
 
 Azure SQL with an incremental watermark. This is the session that tests
 the expandability contract: one YAML entry, one subclass, nothing else

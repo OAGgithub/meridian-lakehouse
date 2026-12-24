@@ -158,3 +158,71 @@ A file that `discover()` finds but can't load gets its own `failed` row with a N
 `load_date`, and the error says why. The case in mind is a name with no business date,
 such as `..._2026-01-05_corrected.csv`. It is never fetched, and the other files still
 load. `ops.load_run.load_date` is nullable; I checked this in Unity Catalog on 2026-12-20.
+
+## 15. Silver is a Lakeflow pipeline wrapped by a wheel task
+Silver is a materialized view in a Lakeflow pipeline. It keeps #3, and full recompute means
+re-running gives the same table without a MERGE. Lakeflow writes data-quality results only to
+its own event log and cannot write a `load_run` row before it starts. So a wheel task wraps
+each update:
+
+1. Open the `load_run` row (`running`).
+2. Start the pipeline update through the API, which returns the `update_id`. A job
+   `pipeline_task` would leave no reliable way to know which update to read.
+3. Poll that update until it finishes, then copy its expectation metrics from
+   `event_log()` into `dq_result`. Query bronze with the same rules for the rejected
+   `txn_id`s, which the event log does not record.
+4. Close the `load_run` row.
+
+- **A missing metric is a failure, never a pass.** The docs say a completed flow may
+  have no metrics, and recording that as clean would be a silent bad load.
+- **The rules live in one Python module** that both the pipeline and the wheel import. The
+  pipeline installs the project wheel through `environment.dependencies`.
+- **Silver reads the gate table, so a failed gate leaves silver untouched.** The gate is
+  a one-row view with an `expect_or_fail` on the reject rate (above 1% fails). Its
+  failure skips the silver flow.
+- **Counting:** `rows_read` is eligible bronze rows after deduplication, so
+  `rows_read = rows_loaded + rows_rejected` holds. Collapsed duplicates are reported in a
+  `duplicates_removed` warn row.
+- **In a failed update, silver's row-level checks never run** and write no `dq_result`
+  rows. The `failed` run and the gate's `error` row record why.
+
+Spike on Free Edition serverless, 2026-12-23: a failed gate left silver at its previous
+contents (the flow showed `SKIPPED`). The event log, filtered by `update_id`, had
+per-expectation counts for both a completed and a failed update. The wheel imported inside
+the pipeline. Not tested in the spike: calling the API and `event_log()` from inside a
+serverless job. That is the first build step.
+
+Rejected: a plain wheel job with a MERGE. It is simpler, but it reverses #3, and gold would
+hit the same Lakeflow-versus-`ops` problem later anyway.
+
+## 16. Silver renames `timestamp` to `txn_ts`, and rejects on account, channel and direction
+`.claude/rules/sql.md` requires typed timestamps to be named `*_ts` or `*_at`.
+`.claude/rules/transaction-schema.md` lists the field as `timestamp`. Bronze keeps the source
+name because it is all STRING and stores what was received. From silver up the field is
+`txn_ts`, a `TIMESTAMP` in UTC. This is the same field under its typed name; no field is
+dropped. The name is one constant, `TS_COLUMN` in `silver/transactions_rules.py`.
+
+Besides `not_corrupt`, `txn_id_present`, `timestamp_parseable` and `amount_valid`, silver also
+rejects rows with no `account_id`, or a `channel` or `direction` outside the `Channel` and
+`Direction` enums. The fraud rules key on all three, so a row without them would be counted
+wrongly in gold. Bronze held no such rows on 2026-12-23, so these checks guard against future
+data and reject nothing today.
+
+## 17. The pipeline's internal tables are visible in `meridian.silver`, and that is accepted
+`private=True` keeps a dataset out of the pipeline's published names, not out of the catalog.
+After the first run (2026-12-24), `meridian.silver` also listed the gate and
+`transactions_valid` views as `__<pipeline id>_transactions_gate` and
+`__<pipeline id>_transactions_valid`, their `__materialization_…` backing tables, and the
+pipeline's `event_log_<pipeline id>` table. The pipeline owns all of them. The `__` prefix
+marks them as internal, and only `meridian.silver.transactions` is a contract. Nothing
+outside the pipeline may read the others; gold reads `transactions` only.
+
+Rejected for now: a separate schema for pipeline internals. It would keep `silver` tidy, but
+it adds a schema, and grants for it, to hide tables that nobody is meant to query anyway.
+Revisit if `silver` gets crowded once more sources have pipelines.
+
+The gate's failure path has not run on this pipeline. Unit tests cover it, and the spike
+pipeline showed it for normal and full-refresh updates (2026-12-23 and 2026-12-24). Forcing
+a failure here would mean a temporary code change and redeploy, so it was skipped. The first
+real gate failure is its first test on this pipeline. Check its `load_run` and `dq_result`
+rows when it happens.

@@ -26,7 +26,8 @@ orchestration. Python managed with uv. No dbt yet — see DECISIONS.md.
 - Synthetic core banking generator (`src/meridian_lakehouse/generate*.py`)
 
 Bronze ingestion for core banking exists (`ingest/`, `bronze.core_banking_transactions`).
-No silver, gold or pipelines yet.
+Silver for core banking exists: a Lakeflow pipeline (`pipelines/`) wrapped by an
+ops-logging job (`silver/`, `silver.transactions`; DECISIONS.md #15). No gold yet.
 The Status table in README.md is the current truth — read that, not the
 repo, when you need to know what is built.
 

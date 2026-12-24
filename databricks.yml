@@ -45,6 +45,50 @@ resources:
             dependencies:
               - ./dist/*.whl
 
+    silver:
+      name: meridian-silver
+      # One update at a time: each run opens its own load_run row and reads the metrics of
+      # the update it started.
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: silver
+          environment_key: default
+          python_wheel_task:
+            package_name: meridian_lakehouse
+            entry_point: meridian-silver
+            parameters:
+              - --config
+              - ${workspace.file_path}/conf/sources.yml
+              - --pipeline-id
+              - ${resources.pipelines.silver_transactions.id}
+              - --triggered-by
+              - job
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"  # Python >= 3.12; see the ingest job and DECISIONS.md #12
+            dependencies:
+              - ./dist/*.whl
+
+  pipelines:
+    # Silver as a Lakeflow pipeline (DECISIONS.md #15). Normally started by the silver
+    # wrapper task, which reports each update to meridian.ops; `bundle run` starts it bare.
+    silver_transactions:
+      name: meridian-silver-transactions
+      catalog: meridian
+      schema: silver
+      serverless: true
+      continuous: false
+      channel: CURRENT
+      libraries:
+        - file:
+            path: ./pipelines/silver_transactions.py
+      environment:
+        dependencies:
+          # Installs this repo, as synced by the deploy, so the pipeline imports the same
+          # transactions_rules module as the wrapper task.
+          - --editable ${workspace.file_path}
+
 targets:
   dev:
     # development mode prefixes resource names with the deploying user and pauses any

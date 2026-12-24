@@ -38,7 +38,7 @@ Working agreements for AI-assisted development: [CLAUDE.md](CLAUDE.md).
 | `ops.load_run`, `ops.dq_result` | done |
 | Synthetic source data generator | done |
 | Bronze ingestion: core banking → `bronze.core_banking_transactions` | done |
-| Silver models | not started |
+| Silver: `bronze.core_banking_transactions` → `silver.transactions` (Lakeflow) | done |
 | Gold marts | not started |
 
 ## Running it
@@ -78,5 +78,23 @@ DATABRICKS_WAREHOUSE_ID=<id> uv run pytest tests/integration -v
 ```
 
 Plain `uv run pytest` skips these.
+
+### Building silver (on Databricks)
+
+Silver is a Lakeflow pipeline, started by a job that logs each run to `ops`
+(DECISIONS.md #15). After `databricks bundle deploy`:
+
+```bash
+databricks bundle run silver             # not: bundle run silver_transactions
+```
+
+`silver` is the job. It opens a `meridian.ops.load_run` row, runs a full refresh of the
+`silver_transactions` pipeline, and copies the pipeline's quality metrics into
+`meridian.ops.dq_result`. Rejected rows are listed there by `txn_id`, never kept in
+`meridian.silver.transactions`. If more than 1% of rows are rejected, the run fails and
+silver keeps its previous contents. Running the pipeline directly with
+`bundle run silver_transactions` builds the same table but writes nothing to `ops`.
+
+The same integration command above also checks the silver rules' SQL on the warehouse.
 
 Secrets live in `.env` (never committed). See `.env.example` for the keys.

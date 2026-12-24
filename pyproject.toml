@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 meridian-ingest = "meridian_lakehouse.ingest.cli:main"
+meridian-silver = "meridian_lakehouse.silver.cli:main"
 
 [dependency-groups]
 dev = [
